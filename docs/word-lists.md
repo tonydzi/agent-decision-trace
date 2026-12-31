@@ -15,7 +15,7 @@ A list is a JSON file with four optional keys. Every item is a [Python regular e
 - `not_scold`, `not_praise`: exceptions. They are cut out of the prompt before the search.
 - Scolding wins: "Great job, wrong again" is recorded as scolding.
 
-Point `DECISION_TRACE_WORDS` to your file. Items are separated by commas, and `en` and `ru` mean the bundled lists: `en,~/my-words.json`. To set it for the hook, use the `env` section of `~/.claude/settings.json`:
+Point `DECISION_TRACE_WORDS` to your file. Items are separated by commas, and `en`, `ru` and `es` mean the bundled lists (English, Russian and Spanish): `en,~/my-words.json`. The default remains `en,ru`; set `DECISION_TRACE_WORDS=es` to opt in to Spanish. To set it for the hook, use the `env` section of `~/.claude/settings.json`:
 
 ```json
 { "env": { "DECISION_TRACE_WORDS": "en,~/my-words.json" } }

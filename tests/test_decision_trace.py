@@ -151,6 +151,18 @@ class WordsTest(unittest.TestCase):
                           "Ask whether you keep making the same mistake."], spec="en")
         self.check("praise", ["You did it again, great job!"], spec="en")
 
+    def test_spanish_starter_list(self):
+        """Spanish feedback is opt-in and ordinary or conditional phrases stay quiet."""
+        self.check("scold", ["Eso está mal", "Te equivocaste otra vez", "No es lo que pedí",
+                             "No seguiste mis instrucciones", "Deja de adivinar"], "es")
+        self.check("praise", ["Bien hecho", "Excelente trabajo", "Eso es exactamente lo que quería",
+                              "Lo hiciste bien", "Perfecto, gracias"], "es")
+        self.check(None, ["Comprueba si eso está mal", "No está bien hecho",
+                          "No es un buen trabajo", "Busca un buen trabajo de campo",
+                          "La aplicación guarda los datos", "Prueba el código mañana",
+                          "Perfecto estado de conservación", "Perfecto significa sin defectos"], "es")
+        self.check(None, ["Eso está mal", "Bien hecho"], "en,ru")
+
     def test_scolding_wins_over_praise(self):
         """Guards against storing an ironic compliment as success."""
         self.check("scold", ["Great job, wrong again"])

@@ -1,0 +1,28 @@
+{
+  "about": "Spanish starter list. Neutral direct feedback; adapt it to the phrases you actually use.",
+  "scold": [
+    "(?:eso|esto) (?:está|es) (?:completamente )?mal",
+    "(?:te equivocaste|se te olvidó) (?:otra vez|de nuevo)",
+    "no es lo que (?:pedí|quería)",
+    "no (?:seguiste|respetaste) mis instrucciones",
+    "deja de adivinar"
+  ],
+  "not_scold": [
+    "(?:si|cuando|comprueba si|verifica si) (?:eso|esto) (?:está|es) (?:completamente )?mal",
+    "(?:si|cuando|comprueba si) te equivocaste (?:otra vez|de nuevo)"
+  ],
+  "praise": [
+    "bien hecho",
+    "(?:buen|excelente) trabajo",
+    "eso es exactamente lo que (?:pedí|quería)",
+    "lo hiciste bien",
+    "\\Aperfecto"
+  ],
+  "not_praise": [
+    "no (?:está )?bien hecho",
+    "no (?:es )?(?:un )?(?:buen|excelente) trabajo",
+    "no lo hiciste bien",
+    "(?:buen|excelente) trabajo (?:de campo|de investigación|de equipo)",
+    "\\Aperfecto (?:estado|significa)"
+  ]
+}

@@ -61,7 +61,7 @@ export DECISION_TRACE_WORDS="en,~/my-words.json"
 python3 -m agent_decision_trace check "you did it again"   # would this be recorded?
 ```
 
-There are English and Russian lists. Details: [docs/word-lists.md](docs/word-lists.md).
+There are English, Russian and Spanish lists. Spanish is opt-in (set `DECISION_TRACE_WORDS=es`); the default remains `en,ru`. Details: [docs/word-lists.md](docs/word-lists.md).
 
 ## Commands
 

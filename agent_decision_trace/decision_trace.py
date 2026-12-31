@@ -52,7 +52,8 @@ __version__ = "0.1.0"
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 SELF_NAME = "decision_trace.py"      # also how install and uninstall recognise their own settings entry
-BUNDLED_WORDS = ("en", "ru")
+BUNDLED_WORDS = ("en", "ru", "es")
+DEFAULT_WORDS = ("en", "ru")
 TAIL_BYTES = 6_000_000               # transcripts reach 50+ MB and a hook must stay fast, so read the tail first
 TAIL_MAX = 90_000_000                # stop growing the tail here and say so in the card
 LONG_WORDS = 60                      # a longer prompt more often talks about a word than scolds with it
@@ -169,7 +170,7 @@ class Words:
         self.errors = []
         self.custom_patterns = []
         self.scold, self.not_scold, self.praise, self.not_praise = [], [], [], []
-        spec = spec if spec is not None else os.environ.get("DECISION_TRACE_WORDS") or ",".join(BUNDLED_WORDS)
+        spec = spec if spec is not None else os.environ.get("DECISION_TRACE_WORDS") or ",".join(DEFAULT_WORDS)
         for name in (part.strip() for part in spec.split(",")):
             if name:
                 self._load(name)
@@ -633,7 +634,7 @@ def claude_dir():
     return os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join("~", ".claude"))
 
 
-SHIPPED = (SELF_NAME, "words/en.json", "words/ru.json", "examples/transcript.jsonl")
+SHIPPED = (SELF_NAME, "words/en.json", "words/ru.json", "words/es.json", "examples/transcript.jsonl")
 
 
 def is_ours(handler, script):
