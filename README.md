@@ -53,7 +53,7 @@ It copies the tool to `~/.claude/hooks/agent-decision-trace/`, makes a backup of
 
 ## Teach it your words first
 
-The bundled lists are neutral starters, and they are weak. On 74 real complaints from one person they caught **8**. That person's own private list, tuned on the same data, caught 65. People scold in their own words, so write yours down:
+The bundled lists are neutral starters, and they are weak. On 74 real complaints from one person the lists of version 0.1.0 caught **8**. That person's own private list, tuned on the same data, caught 65. People scold in their own words, so write yours down:
 
 ```
 cp agent_decision_trace/words/en.json ~/my-words.json      # edit it
@@ -95,15 +95,15 @@ All numbers come from the private version of this hook and one heavy user. Detai
 
 - "Thinking" is a short summary written by the model, not its full reasoning. It may leave out the real cause.
 - Some models and modes store no thinking at all. Then the card says `thoughts_missing` and shows actions only.
-- **Secret masking does not catch everything.** A password on the line after `password: |` in YAML, or a secret with no name and no known shape, stays readable. The journal holds parts of your conversations: keep it private and out of git.
+- **Secret masking does not catch everything.** A secret with no name and no known shape stays readable. The journal holds parts of your conversations: keep it private and out of git.
 - The hook only works in Claude Code. Codex stores its reasoning encrypted.
 
 ## What is not verified yet
 
-- **Reviews ended in disagreement.** Codex reviewed this public version three times and said NOT_OK each time. Qwen, DeepSeek and Kimi each reviewed it once and also said NOT_OK. Every defect we could reproduce is fixed and has a test, except the slow patterns described in [docs/word-lists.md](docs/word-lists.md). One claim, from Kimi, was wrong. Nobody has reviewed the last fixes. The private version had one outside reviewer, Codex, and also ended with NOT_OK.
+- **Reviews do not agree.** Version 0.1.0 was reviewed by Codex, Qwen, DeepSeek and Kimi, and all four said NOT_OK. The code of 0.2.0 was reviewed on 2027-01-02: GLM, Mistral and Qwen said OK, Gemini said NOT_OK because of a test helper that is not part of this repository. Every defect we could reproduce is fixed and has a test. The private version had one outside reviewer, Codex, and also ended with NOT_OK.
 - **A full live session with this public version.** Claude Code 2.1.358 on macOS did start the installed hook and a card was saved, but the model was offline in that test. The private version has been in use since 2026-12-25.
 - **Whether it helps.** We have not measured if agents repeat fewer mistakes with this hook.
-- **The English list** was checked on invented phrases only. The complaints we measured were mostly Russian.
+- **The English and Spanish lists** were checked on invented phrases only. The complaints we measured were mostly Russian.
 
 ## Contributing
 

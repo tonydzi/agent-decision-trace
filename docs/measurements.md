@@ -30,9 +30,9 @@ Hardly. The blind risk score gave AUC 0.605 (p = 0.009), where 0.5 is a coin tos
 | List | Real complaints caught, of 74 | False hits, of 99 calm turns |
 |---|---|---|
 | Private, one person's own words | 65 | 3 |
-| Bundled `en,ru` | 8 | 1 |
+| Bundled `en,ru`, version 0.1.0 | 8 | 1 |
 
-The private list was tuned on data that includes these turns, so 65 is too good. The bundled lists were written without looking at them.
+The private list was tuned on data that includes these turns, so 65 is too good. The bundled lists were written without looking at them. The English list has grown since, and was not measured again.
 
 A separate check of the private list on 1502 prompts: 87 of 95 confident hits were real complaints. Same warning: the rule was tuned on the same prompts.
 

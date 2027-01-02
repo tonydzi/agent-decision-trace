@@ -4,6 +4,8 @@ Run: python -m unittest discover -s tests -v
 The hook is started as a real process with a temporary home, so your settings and journal are never touched.
 All transcripts, prompts and "secrets" here are invented.
 """
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -12,6 +14,7 @@ import tempfile
 import unittest
 import warnings
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "agent_decision_trace" / "decision_trace.py"
@@ -637,6 +640,126 @@ class SetupTest(Base):
         mine.write_text("{}", encoding="utf-8")
         self.run_tool("uninstall", "--apply")
         self.assertTrue(mine.exists())
+
+
+class RareCasesTest(Base):
+    """Failures that are hard to meet by hand. Files, folders and errors are invented."""
+
+    def call(self, function, *args):
+        """Call a command in this process with the temporary journal. Return (result, stdout, stderr)."""
+        out, err = io.StringIO(), io.StringIO()
+        env = {"HOME": str(self.home), "USERPROFILE": str(self.home), "DECISION_TRACE_DIR": str(self.dir)}
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            return function(*args), out.getvalue(), err.getvalue()
+
+    def test_blank_and_tabbed_lines_do_not_hang(self):
+        """Guards against a pattern in which two parts compete for the same spaces."""
+        for text in (" " * 20_000, "\t" * 20_000 + "x", "- " * 10_000, "password: " + "!a " * 7_000):
+            started = dt.time.time()
+            dt.scrub(text)
+            self.assertLess(dt.time.time() - started, 5, repr(text[:10]))
+
+    def test_yaml_block_with_tag_or_anchor_is_hidden(self):
+        """Guards against a leak when a YAML tag stands between the name and the block sign."""
+        for sign in ("!!str |", "&name >-", "&name !!str |"):
+            self.assertEqual(dt.scrub("password: %s\n  hunter2\nport: 80" % sign).count("hunter2"), 0, sign)
+            self.assertIn("port: 80", dt.scrub("password: %s\n  hunter2\nport: 80" % sign))
+
+    def test_secret_inside_a_list_is_hidden(self):
+        """Guards against masking only the top level of a tool input."""
+        key = "sk" + "-" + "Q7" * 15
+        self.assertEqual(dt.scrub_deep({"a": [key, 1]}), {"a": [dt.HIDDEN, 1]})
+
+    def test_word_list_of_a_wrong_shape_is_reported(self):
+        """Guards against a silent hook when the file is valid JSON but not a word list."""
+        path = self.home / "mine.json"
+        path.write_text("[]", encoding="utf-8")
+        self.assertIn("expected a JSON object", dt.Words(str(path)).errors[0])
+        path.write_text('{"scold": "nope", "praise": ["spot on"]}', encoding="utf-8")
+        words = dt.Words(str(path))
+        self.assertIn("must be a list", words.errors[0])
+        self.assertEqual(dt.classify("spot on", words)[0], "praise")
+
+    def test_hook_reports_a_broken_word_list(self):
+        """Guards against hiding the reason why nothing is recorded."""
+        self.assertIn(b"word list", self.hook(SCOLD, DECISION_TRACE_WORDS="absent.json").stderr)
+
+    def test_request_beyond_the_reading_limit_is_named(self):
+        """Guards against an endless read, and against a card that hides that its turn is cut."""
+        self.write(user("far away"), *[agent(think("t" * 50)) for _ in range(40)])
+        with mock.patch.object(dt, "TAIL_BYTES", 200), mock.patch.object(dt, "TAIL_MAX", 800):
+            turn = dt.last_turn(str(self.transcript))
+        self.assertEqual(turn["ask"], "")
+        self.assertIn("no human request in the last", turn["error"])
+
+    def test_valid_json_that_is_not_an_entry_is_skipped(self):
+        """Guards against a crash on a bare number or list in the transcript."""
+        self.write(user("q"), "5", "[1]", agent(think("t")))
+        self.assertEqual(dt.last_turn(str(self.transcript))["ask"], "q")
+
+    def test_readable_output_names_gaps(self):
+        """Guards against show, trace and filters hiding that something is missing."""
+        self.hook(SCOLD)
+        self.assertIn("WARNING   FileNotFoundError", self.call(dt.cmd_show, 1, False)[1])
+        self.assertIn("no matching cards", self.call(dt.cmd_show, 1, False, "praise")[1])
+        with open(self.journal, "a", encoding="utf-8") as journal:
+            journal.write("{torn\n")
+        code, _, err = self.call(dt.cmd_show, 1, False)
+        self.assertEqual(code, 1)
+        self.assertIn("broken line 2", err)
+        self.write(user("q"), agent(use("Bash", command="ls")))
+        self.assertIn("ACTION    Bash", self.call(dt.cmd_trace, str(self.transcript))[1])
+
+    def test_failed_prune_keeps_the_journal(self):
+        """Guards against losing cards when the disk fails, and against leftover temporary files."""
+        self.dir.mkdir()
+        text = '{"ts": "2001-01-01"}\n{"no": "date"}\n'
+        self.journal.write_text(text, encoding="utf-8")
+        with mock.patch.object(dt.os, "replace", side_effect=OSError("disk")):
+            code, _, err = self.call(dt.cmd_prune, 1, True)
+        self.assertEqual(code, 1)
+        self.assertIn("cannot prune", err)
+        self.assertEqual(self.journal.read_text(encoding="utf-8"), text)
+        self.assertEqual(list(self.dir.glob(".journal-*")), [])
+        self.assertEqual(self.call(dt.cmd_prune, 1, True)[0], 0)
+        self.assertEqual(self.journal.read_text(encoding="utf-8"), '{"no": "date"}\n')
+
+    def test_probe_that_cannot_start_is_reported(self):
+        """Guards against calling an unchecked pattern safe."""
+        path = self.home / "mine.json"
+        path.write_text('{"scold": ["nope"]}', encoding="utf-8")
+        with mock.patch.object(dt.subprocess, "run", side_effect=OSError("no process")):
+            self.assertIn("could not check", next(dt.slow_custom_patterns(dt.Words(str(path)), "x")))
+
+    def test_shared_group_loses_only_our_handler(self):
+        """Guards against removing a neighbour that the user put into the same group."""
+        ours, other = {"args": ["/x/decision_trace.py", "hook"]}, {"command": "mine"}
+        self.assertEqual(dt.without_ours([{"hooks": [ours, other]}], "/x/decision_trace.py"), [{"hooks": [other]}])
+
+    def test_failed_settings_write_keeps_the_original(self):
+        """Guards against a half-written settings.json. The sample starts with a byte order mark, as on Windows."""
+        path = self.home / "settings.json"
+        original = b"\xef\xbb\xbf" + b'{"a": 1}'
+        path.write_bytes(original)
+        with mock.patch.object(dt.os, "replace", side_effect=OSError("disk")), self.assertRaises(OSError):
+            dt.write_settings(str(path), {"a": 2})
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(list(self.home.glob(".settings-*")), [])
+        dt.write_settings(str(path), {"a": 2})
+        self.assertEqual(path.read_bytes(), b"\xef\xbb\xbf" + b'{"a": 2}')
+
+    def test_unexpected_failure_never_blocks_the_prompt(self):
+        """Guards against a non-zero exit: Claude Code could then refuse the user's prompt."""
+        with mock.patch.object(dt, "run_hook", side_effect=RuntimeError("boom")):
+            code, _, err = self.call(dt.main, ["hook"])
+        self.assertEqual(code, 0)
+        self.assertIn("RuntimeError: boom", err)
+
+    def test_wrong_date_is_refused(self):
+        """Guards against a filter that silently compares garbage."""
+        for value in ("yesterday", "2026-02-31"):
+            with self.assertRaises(SystemExit):
+                self.call(dt.main, ["show", "--since", value])
 
 
 if __name__ == "__main__":

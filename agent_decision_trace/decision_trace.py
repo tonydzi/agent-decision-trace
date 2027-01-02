@@ -48,7 +48,7 @@ import tempfile
 import time
 from datetime import date, timedelta
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 SELF_NAME = "decision_trace.py"      # also how install and uninstall recognise their own settings entry
@@ -96,7 +96,9 @@ SECRET_ARG = re.compile(
     r"(\"(?:\\.|[^\"\\\n])*(?:\"|(?=\n)|$)|'[^'\n]*(?:'|(?=\n)|$)|(?<=:)[^\s\"'<>]{1,200}(?=@)|(?:\\[^\s\"']|[^\s\"'\\])+)", re.I)
 
 
-YAML_BLOCK = re.compile(r"^([ \t]*(?:-[ \t]+)?)([^:\r\n]+:[ \t]*)([|>](?:[1-9][+-]?|[+-][1-9]?)?)[ \t]*(?:#[^\r\n]*)?(\r?\n|$)")
+# indent, "key:" with an optional tag or anchor (!!str, &name), block sign. The key starts with a visible character:
+# otherwise indent and key compete for the same spaces and one long blank line hangs the hook.
+YAML_BLOCK = re.compile(r"^([ \t]*(?:-[ \t]+)?)([^\s:][^:\r\n]*:[ \t]*(?:[!&]\S*[ \t]+){0,2})([|>](?:[1-9][+-]?|[+-][1-9]?)?)[ \t]*(?:#[^\r\n]*)?(\r?\n|$)")
 
 
 def scrub_yaml_blocks(text):
@@ -120,7 +122,6 @@ def scrub_yaml_blocks(text):
                 break
             i += 1
     return "".join(result)
-
 
 
 def scrub(text):
@@ -376,7 +377,7 @@ def journal_lock(path):
     """Serialize writers and atomic journal replacement using the same sidecar lock."""
     lock = os.open(path + ".lock", os.O_RDWR | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o600)
     with os.fdopen(lock, "r+b") as guard:
-        if os.name == "nt":
+        if os.name == "nt":  # pragma: no cover - runs only on Windows, where CI executes the parallel writers test
             import msvcrt
             msvcrt.locking(guard.fileno(), msvcrt.LK_LOCK, 1)
         else:
