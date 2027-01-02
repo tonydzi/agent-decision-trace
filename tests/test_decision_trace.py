@@ -13,6 +13,8 @@ import sys
 import tempfile
 import unittest
 import warnings
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
 from unittest import mock
 
@@ -654,7 +656,7 @@ class RareCasesTest(Base):
 
     def test_blank_and_tabbed_lines_do_not_hang(self):
         """Guards against a pattern in which two parts compete for the same spaces."""
-        for text in (" " * 20_000, "\t" * 20_000 + "x", "- " * 10_000, "password: " + "!a " * 7_000):
+        for text in (" " * 200_000, "\t" * 200_000 + "x", "- " * 100_000, "password: " + "!a " * 70_000):
             started = dt.time.time()
             dt.scrub(text)
             self.assertLess(dt.time.time() - started, 5, repr(text[:10]))
@@ -733,8 +735,22 @@ class RareCasesTest(Base):
 
     def test_shared_group_loses_only_our_handler(self):
         """Guards against removing a neighbour that the user put into the same group."""
-        ours, other = {"args": ["/x/decision_trace.py", "hook"]}, {"command": "mine"}
-        self.assertEqual(dt.without_ours([{"hooks": [ours, other]}], "/x/decision_trace.py"), [{"hooks": [other]}])
+        script = "/x/decision_trace.py"
+        ours, others = {"args": [script, "hook"]}, [{"command": "mine"}, {"args": [script, "show"]}]
+        self.assertEqual(dt.without_ours([{"hooks": [ours] + others}], script), [{"hooks": others}])
+
+    def test_writer_waits_for_the_lock(self):
+        """Guards against a card written while prune replaces the file: that card would be lost."""
+        self.dir.mkdir()
+        payload = json.dumps({"prompt": SCOLD, "transcript_path": "absent"}).encode()
+        with ThreadPoolExecutor(1) as pool:
+            with dt.journal_lock(str(self.journal)):
+                writer = pool.submit(self.run_tool, "hook", stdin=payload)
+                with self.assertRaises(FutureTimeout):
+                    writer.result(timeout=3)
+                self.assertEqual(self.cards(), [])
+            self.assertEqual(writer.result(timeout=60).returncode, 0)
+        self.assertEqual(len(self.cards()), 1)
 
     def test_failed_settings_write_keeps_the_original(self):
         """Guards against a half-written settings.json. The sample starts with a byte order mark, as on Windows."""

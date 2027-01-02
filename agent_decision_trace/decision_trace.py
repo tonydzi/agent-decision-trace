@@ -527,6 +527,7 @@ def prune_journal(path, cutoff, apply):
                 removed += 1
             else:
                 kept.append(line)
+    # Write a full copy next to the journal, then swap: a crash leaves either the old file or the new one.
     if apply and removed:
         descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".journal-")
         try:

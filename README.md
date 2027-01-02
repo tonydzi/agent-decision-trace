@@ -100,7 +100,7 @@ All numbers come from the private version of this hook and one heavy user. Detai
 
 ## What is not verified yet
 
-- **Reviews do not agree.** Version 0.1.0 was reviewed by Codex, Qwen, DeepSeek and Kimi, and all four said NOT_OK. The code of 0.2.0 was reviewed on 2027-01-02: GLM, Mistral and Qwen said OK, Gemini said NOT_OK because of a test helper that is not part of this repository. Every defect we could reproduce is fixed and has a test. The private version had one outside reviewer, Codex, and also ended with NOT_OK.
+- **Reviews do not agree.** Version 0.1.0 was reviewed by Codex, Qwen, DeepSeek and Kimi, and all four said NOT_OK. The code of 0.2.0 went through three review rounds on 2027-01-02. In the last one GLM, Mistral and Qwen said OK. DeepSeek said NOT_OK and quoted two typos that are not in the code. Gemini took part in the first two rounds and said NOT_OK both times because of a test helper that is not part of this repository. Every defect we could reproduce is fixed and has a test, except very slow patterns in your own word list: `check` only warns about them. The private version had one outside reviewer, Codex, and also ended with NOT_OK.
 - **A full live session with this public version.** Claude Code 2.1.358 on macOS did start the installed hook and a card was saved, but the model was offline in that test. The private version has been in use since 2026-12-25.
 - **Whether it helps.** We have not measured if agents repeat fewer mistakes with this hook.
 - **The English and Spanish lists** were checked on invented phrases only. The complaints we measured were mostly Russian.
